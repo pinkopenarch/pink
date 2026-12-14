@@ -83,3 +83,5 @@ header nav{display:flex;gap:18px;margin-top:8px}header nav a{font-size:17px;font
 .ph .tags .tag{display:none}
 .ph .tags .tag:last-child:not(:empty){display:block;position:absolute;top:22px;right:-38px;width:150px;padding:4px 24px;transform:rotate(45deg);border-radius:0;background:#d9146a;color:#fff;text-align:center;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 2px 6px rgba(0,0,0,.35)}
 .ph .tags .tag.new{display:none!important}
+
+#bulk{border:1px solid #444;border-radius:8px;padding:12px 16px;margin-bottom:24px}#bulk summary{cursor:pointer;font-weight:600}#bprev details{margin:8px 0;border-bottom:1px solid #333;padding-bottom:8px}
