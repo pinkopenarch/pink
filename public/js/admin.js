@@ -1,3 +1,4 @@
+import{PROMPT,parsePosts}from'./blog-import.js';
 const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s),cfg=window.FIREBASE_CONFIG;
 const el=(t,p={},...c)=>{const e=Object.assign(document.createElement(t),p);e.append(...c);return e};
 if(!cfg||!cfg.projectId){$('#login').hidden=false;$('#lf').hidden=true;$('#lerr').textContent='Add your Firebase keys in firebase-config.js first (see README.txt).';throw new Error('no config')}
@@ -94,15 +95,35 @@ function editor(h){const ed=el('div',{className:'ed wiki',contentEditable:'true'
 // Blog posts (shown on the home page).
 function drawPost(p={}){const title=el('input',{value:p.title||''}),author=el('input',{value:p.author||''}),date=el('input',{type:'date',value:p.date||new Date().toLocaleDateString('en-CA')}),note=el('small'),[bar,ed]=editor(p.body);
  let id=p.id,added=p.added;
- const save=el('button',{className:'go',type:'button',textContent:'Publish post',onclick:async()=>{const d=el('div');d.append(cleanHTML(ed.innerHTML));
+ const save=el('button',{className:'go',type:'button',textContent:p.id?'Save and publish':'Publish post',onclick:async()=>{const d=el('div');d.append(cleanHTML(ed.innerHTML));
   if(!title.value.trim()||!(d.textContent.trim()||d.querySelector('img'))){note.textContent='Add a title and some text.';return}
   const r=id?F.doc(db,'posts',id):F.doc(F.collection(db,'posts'));id=r.id;added=added||Date.now();
   try{await F.setDoc(r,{id,added,title:title.value.trim(),author:author.value.trim(),date:date.value,body:d.innerHTML});note.textContent='Published. Live now.'}catch(e){note.textContent='Could not save: '+e.message}}});
  $('#bform').replaceChildren(el('button',{type:'button',textContent:'+ New post',onclick:()=>drawPost()}),el('label',{},'Title',title),el('label',{},'Author',author),el('label',{},'Date',date),bar,ed,el('div',{className:'ab'},save,note))}
 F.onSnapshot(F.collection(db,'posts'),s=>{$('#blist').replaceChildren(...s.docs.map(d=>d.data()).sort((a,b)=>b.added-a.added).map(p=>{
  const del=el('button',{type:'button',textContent:'Delete',onclick:async()=>{if(del.textContent==='Delete'){del.textContent='Click again to delete';setTimeout(()=>del.textContent='Delete',3000);return}try{await F.deleteDoc(F.doc(db,'posts',p.id));drawPost()}catch(e){msg('Could not delete: '+e.message,1)}}});
- return el('div',{className:'ab'},el('span',{textContent:p.title}),el('button',{type:'button',textContent:'Edit',onclick:()=>{drawPost(p);scrollTo(0,0)}}),del)}))});
+ return el('div',{className:'ab'},el('span',{textContent:p.title}),el('button',{type:'button',textContent:'Edit',onclick:()=>{drawPost(p);$('#bulk').open=false;$('#bform').scrollIntoView()}}),del)}))},e=>msg('Could not load posts: '+e.message,1));
 drawPost();
+
+// Bulk blog upload from JSON.
+let queue=[];
+const key=t=>String(t||'').trim().toLowerCase().replace(/\s+/g,' ');
+$('#bprompt').value=PROMPT;
+$('#bcopy').onclick=async()=>{try{await navigator.clipboard.writeText(PROMPT);$('#bnote').textContent='Prompt copied.'}catch(e){$('#bprompt').hidden=false;$('#bprompt').select();$('#bnote').textContent='Select the text above and copy it.'}};
+function drawQueue(){$('#bprev').replaceChildren(...queue.map(p=>{const d=el('div',{className:'wiki'});d.append(cleanHTML(p.body));
+  return el('details',{},el('summary',{textContent:p.title+' ('+p.words+' words, '+p.date+')'}),d)}));
+ $('#bpub').hidden=!queue.length;$('#bpub').textContent='Publish '+queue.length+' post(s)'}
+$('#bfile').onchange=async e=>{const files=[...e.target.files];e.target.value='';queue=[];const errors=[];
+ for(const f of files){try{const r=parsePosts(await f.text());queue.push(...r.posts);errors.push(...r.errors)}catch(x){errors.push(f.name+': this is not valid JSON. Ask the AI to give the full file again.')}}
+ drawQueue();$('#bnote').textContent=errors.join(' ')||(queue.length?'Open a title to check the text, then publish.':'No posts found.')};
+$('#bpub').onclick=async()=>{const b=$('#bpub'),note=$('#bnote');b.disabled=true;let done=0,skipped=0;
+ try{const have=new Set((await F.getDocs(F.collection(db,'posts'))).docs.map(d=>key(d.data().title))),now=Date.now(),total=queue.length;
+  for(let i=0;queue.length;i++){const{words,...p}=queue[0];
+   if(have.has(key(p.title)))skipped++;else{note.textContent='Publishing '+(i+1)+' of '+total+'…';const r=F.doc(F.collection(db,'posts'));await F.setDoc(r,{id:r.id,added:now+total-i,...p});have.add(key(p.title));done++}
+   queue.shift()}
+  note.textContent=done+' post(s) published and live now.'+(skipped?' '+skipped+' skipped: same title already exists.':'')+' To add images, press Edit on a post below.'}
+ catch(e){note.textContent=done+' published. Stopped: '+e.message}
+ b.disabled=false;drawQueue()};
 
 // Fixed gallery card image, one per person.
 const setCover=(n,id)=>F.setDoc(F.doc(db,'people',pid(n)),{name:n,cover:id},{merge:true});
