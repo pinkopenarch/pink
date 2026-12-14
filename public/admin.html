@@ -10,7 +10,14 @@
 <div id="t-add"><label>Image links (one per line, https only)<textarea id="links" rows="6" placeholder="https://example.com/photo.jpg"></textarea></label><label>Categories for these images (comma separated)<input id="cats" placeholder="Ananya Sharma"></label><p><button id="addBtn" class="go" type="button">Add images</button></p><small>Google Drive and Dropbox share links are converted automatically. Images go live instantly: nothing is uploaded.</small></div>
 <div id="t-images" hidden><label>Search<input id="flt" type="search" placeholder="Title or category"></label><div id="list"></div></div>
 <div id="t-people" hidden><p>Each category is a person. Write their article with the editor and add profile links. Both appear on their page. Empty parts are not shown.</p><div id="plist"></div></div>
-<div id="t-blog" hidden><div id="bform"></div><div id="blist"></div></div>
+<div id="t-blog" hidden>
+<details id="bulk" open><summary>Upload blogs from JSON</summary>
+<p>1. Copy the AI prompt. 2. Give it to ChatGPT, Gemini or Claude with your blog PDF. 3. Save the reply as a .json file and choose it below. 4. Check the list, then publish.</p>
+<div class="ab"><button id="bcopy" type="button">Copy AI prompt</button></div>
+<textarea id="bprompt" rows="6" readonly hidden></textarea>
+<label>JSON files (you can pick several)<input id="bfile" type="file" accept=".json,.txt,application/json" multiple></label>
+<div id="bprev"></div>
+<div class="ab"><button id="bpub" class="go" type="button" hidden></button><small id="bnote" role="status"></small></div></details><div id="bform"></div><div id="blist"></div></div>
 <form id="site" hidden><label>Site name<input id="s-name"></label><label>Footer text<textarea id="s-footer" rows="3"></textarea></label><label>Default license text<input id="s-lic"></label><p><button class="go">Save site text</button></p></form>
 <div id="t-data" hidden><p class="lbl">Download</p><div class="ab"><button id="dl-images" class="go" type="button">Images</button><button id="dl-people" type="button">People</button><button id="dl-posts" type="button">Blog posts</button></div><p>CSV files open in Excel and Google Sheets.</p>
 <label>Upload an edited images file (save it as CSV UTF-8)<input id="up" type="file" accept=".csv,text/csv"></label><small>Do not change the id column. Upload only updates existing images. It does not add or delete any.</small></div>
