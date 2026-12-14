@@ -16,7 +16,7 @@ const fromBlocks=b=>(b||[]).map(x=>(x.h?'# '+x.h+'\n':'')+(x.html||'').replace(/
 A.onAuthStateChanged(auth,u=>{$('#login').hidden=!!u;$('#panel').hidden=!u;$('#who').textContent=u?u.email:''});
 $('#lf').onsubmit=async e=>{e.preventDefault();$('#lerr').textContent='';try{await A.signInWithEmailAndPassword(auth,$('#em').value.trim(),$('#pw').value)}catch(x){$('#lerr').textContent='Wrong email or password.'}};
 $('#out').onclick=()=>A.signOut(auth);
-$$('.tabs button').forEach(b=>b.onclick=()=>{$$('.tabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));['add','images','people','site'].forEach(k=>$('#t-'+k)?$('#t-'+k).hidden=k!==b.dataset.t:$('#site').hidden=k!==b.dataset.t);msg('')});
+$$('.tabs button').forEach(b=>b.onclick=()=>{$$('.tabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));['add','images','people','blog','site'].forEach(k=>$('#t-'+k)?$('#t-'+k).hidden=k!==b.dataset.t:$('#site').hidden=k!==b.dataset.t);msg('')});
 $('#addBtn').onclick=async()=>{const urls=[...new Set($('#links').value.split(/\s+/).filter(Boolean).map(direct))].filter(u=>/^https:\/\//i.test(u));
  if(!urls.length)return msg('Paste at least one https image link.',1);
  const cats=list($('#cats').value);$('#addBtn').disabled=true;
@@ -49,13 +49,19 @@ function drawPeople(){if(dirty)return;const names=[...new Set([...items.flatMap(
  $('#plist').replaceChildren(el('div',{className:'ab'},nn,add),el('label',{},find),count,...rows)}
 $('#plist').oninput=()=>{dirty=true};
 const route=()=>{dirty=false;if(/^#(p-|people)/.test(location.hash)){$('.tabs [data-t=people]').click();drawPeople()}};
-addEventListener('hashchange',route);route();
 const CC=(()=>{const d=new Intl.DisplayNames(['en'],{type:'region',fallback:'none'}),o=[];for(let i=65;i<91;i++)for(let j=65;j<91;j++){const c=String.fromCharCode(i,j),n=d.of(c);if(n&&countryCode(c)===c&&!/^(AC|CP|DG|EA|EZ|IC|QO|TA|X[A-JL-Z]|ZZ)$/.test(c))o.push([c,n])}return o.sort((a,b)=>a[1].localeCompare(b[1]))})();
+// Typed country -> code. '' means no flag, null means not recognised.
+const ALIAS={usa:'US',america:'US',uae:'AE'};
+const ccName=c=>(CC.find(x=>x[0]===countryCode(c))||['',''])[1];
+function ccFind(t){t=t.trim().toLowerCase();if(!t)return'';const hit=CC.find(([c,n])=>n.toLowerCase()===t);if(hit)return hit[0];
+ const c=ALIAS[t]||countryCode(/^[a-z]{2}$/.test(t)?t:'');return CC.some(x=>x[0]===c)?c:null}
 function prow(n){const v0=P[n]||{},L=v0.links||{},note=el('small'),
- country=el('select',{},el('option',{value:'',textContent:'No flag'}),...CC.map(([c,x])=>el('option',{value:c,textContent:x}))),
+ country=el('input',{placeholder:'Type a country name (empty = no flag)',autocomplete:'off'}),
+ countries=el('datalist',{id:'cc-list'},...CC.map(([c,x])=>el('option',{value:x}))),
  intro=el('textarea',{rows:4,value:noSample(v0.intro)}),
  ex=['imdb','iafd'].map(k=>[k,el('input',{type:'url',value:v0[k]||'',placeholder:'https://'})]),ins=PF.map(([k,l])=>[k,l,el('input',{type:'url',value:L[k]||'',placeholder:'https://'})]);
- country.value=countryCode(v0.country);
+ country.setAttribute('list','cc-list');
+ country.value=ccName(v0.country);
  const links2=el('textarea',{rows:5,placeholder:'https://… (one image link per line)'}),sd=el('input',{maxLength:120}),mine=el('div',{className:'thumbs'},...items.filter(m=>(m.cats||[]).includes(n)).map(m=>el('img',{src:m.thumb||m.url,alt:m.title,width:88})));
  const sbox=el('div'),srow=(k='',v='')=>{const r=el('div',{className:'ab'},el('input',{value:k,placeholder:'Label (e.g. Born)',className:'sk'}),el('input',{value:v,placeholder:'Value',className:'sv'}),el('button',{type:'button',textContent:'Remove',onclick:()=>{dirty=true;r.remove()}}));sbox.append(r)};
  (v0.summary||[]).forEach(r=>srow(r.k,r.v));
@@ -65,17 +71,36 @@ function prow(n){const v0=P[n]||{},L=v0.links||{},note=el('small'),
   const raw=links2.value.split(/\s+/).filter(Boolean),urls=[...new Set(raw.map(direct))];
   if(urls.some(u=>!/^https:\/\//i.test(u))){note.textContent='Every image link must start with https://';return}
   for(const [k,l,i] of ins){const v=i.value.trim();if(v&&!/^https:\/\//i.test(v)){note.textContent=l+': the link must start with https://';return}if(v)links[k]=v}
-  const extra={country:country.value,intro:intro.value.trim(),summaryText:stext.value.trim(),summary:[...sbox.children].map(r=>({k:r.querySelector('.sk').value.trim(),v:r.querySelector('.sv').value.trim()})).filter(r=>r.k||r.v)};
+  const code=ccFind(country.value);
+  if(code===null){note.textContent='Country not found. Pick a name from the suggestions or leave it empty.';return}
+  const extra={country:code,intro:intro.value.trim(),summaryText:stext.value.trim(),summary:[...sbox.children].map(r=>({k:r.querySelector('.sk').value.trim(),v:r.querySelector('.sv').value.trim()})).filter(r=>r.k||r.v)};
   for(const[k,u]of ex){const v=u.value.trim();if(v&&!/^https:\/\//i.test(v)){note.textContent=k.toUpperCase()+': the link must start with https://';return}extra[k]=v}
   try{await F.setDoc(F.doc(db,'people',pid(n)),{name:n,links,article:html(),...extra},{mergeFields:['name','links','article',...Object.keys(extra)]});await Promise.all(urls.map((u,i)=>{const r=F.doc(F.collection(db,'images'));return F.setDoc(r,{id:r.id,url:u,thumb:u,ext:extOf(u),title:nameOf(u)||n,cats:[n],short:sd.value.trim(),blocks:[],popular:false,lic:'',added:Date.now()+i})}));
    links2.value='';dirty=false;note.textContent='Saved. '+urls.length+' new image(s). Live now.'}catch(e){note.textContent='Could not save: '+e.message}}});
- return el('div',{className:'prow'},el('h3',{textContent:n}),mine,el('label',{},'Add images (multiple links)',links2),el('label',{},'Short description for these images',sd),el('label',{},'Country (flag)',country),el('p',{className:'lbl',textContent:'Summary (custom fields)'}),sbox,addRow,el('label',{},'Paragraph below summary',stext),el('label',{},'Paragraph (shown at the top of their page)',intro),...ex.map(([k,u])=>el('label',{},(k==='imdb'?'IMDb':'IAFD')+' link (shows an icon beside Summary)',u)),el('p',{className:'lbl',textContent:'Article (shown on their page)'}),bar,ed,el('p',{className:'lbl',textContent:'Social links'}),...ins.map(([k,l,i])=>el('label',{},l,i)),el('div',{className:'ab'},save,note))}
+ return el('div',{className:'prow'},el('h3',{textContent:n}),mine,el('label',{},'Add images (multiple links)',links2),el('label',{},'Short description for these images',sd),el('label',{},'Country (flag)',country),countries,el('p',{className:'lbl',textContent:'Summary (custom fields)'}),sbox,addRow,el('label',{},'Paragraph below summary',stext),el('label',{},'Paragraph (shown at the top of their page)',intro),...ex.map(([k,u])=>el('label',{},(k==='imdb'?'IMDb':'IAFD')+' link (shows an icon beside Summary)',u)),el('p',{className:'lbl',textContent:'Article (shown on their page)'}),bar,ed,el('p',{className:'lbl',textContent:'Social links'}),...ins.map(([k,l,i])=>el('label',{},l,i)),el('div',{className:'ab'},save,note))}
 
 document.execCommand('defaultParagraphSeparator',false,'p');
-const TB=[['B','Bold','bold'],['I','Italic','italic'],['U','Underline','underline'],['Heading','Heading','formatBlock','H2'],['Subheading','Subheading','formatBlock','H3'],['Text','Normal paragraph','formatBlock','P'],['• List','Bullet list','insertUnorderedList'],['1. List','Numbered list','insertOrderedList'],['Quote','Quote','formatBlock','BLOCKQUOTE'],['Link','Add link','link'],['Unlink','Remove link','unlink'],['Clear','Clear formatting','removeFormat'],['Undo','Undo','undo'],['Redo','Redo','redo']];
+const TB=[['B','Bold','bold'],['I','Italic','italic'],['U','Underline','underline'],['Heading','Heading','formatBlock','H2'],['Subheading','Subheading','formatBlock','H3'],['Text','Normal paragraph','formatBlock','P'],['• List','Bullet list','insertUnorderedList'],['1. List','Numbered list','insertOrderedList'],['Quote','Quote','formatBlock','BLOCKQUOTE'],['Link','Add link','link'],['Image','Add image','image'],['Unlink','Remove link','unlink'],['Clear','Clear formatting','removeFormat'],['Undo','Undo','undo'],['Redo','Redo','redo']];
 function editor(h){const ed=el('div',{className:'ed wiki',contentEditable:'true',spellcheck:true,role:'textbox',ariaMultiline:'true'}),bar=el('div',{className:'etb',role:'toolbar'});
  ed.append(cleanHTML(h||''));
  ed.onpaste=e=>{e.preventDefault();const t=e.clipboardData.getData('text/html')||e.clipboardData.getData('text/plain').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/\n/g,'<br>'),d=el('div');d.append(cleanHTML(t));document.execCommand('insertHTML',false,d.innerHTML)};
  TB.forEach(([l,t,c,v])=>bar.append(el('button',{type:'button',textContent:l,title:t,onmousedown:e=>e.preventDefault(),onclick:()=>{ed.focus();
-  if(c==='link'){const u=prompt('Link address (https://…)');if(u&&/^https:\/\//i.test(u.trim()))document.execCommand('createLink',false,u.trim())}else document.execCommand(c,false,v||null)}})));
+  if(c==='image'){const u=direct(prompt('Image link (https://…)')||'');if(!/^https:\/\//i.test(u))return;const cap=prompt('Caption (optional)')||'',f=el('figure',{},el('img',{src:u,alt:cap}));if(cap)f.append(el('figcaption',{textContent:cap}));document.execCommand('insertHTML',false,f.outerHTML+'<p><br></p>')}
+  else if(c==='link'){const u=prompt('Link address (https://…)');if(u&&/^https:\/\//i.test(u.trim()))document.execCommand('createLink',false,u.trim())}else document.execCommand(c,false,v||null)}})));
  return[bar,ed]}
+
+// Blog posts (shown on the home page).
+function drawPost(p={}){const title=el('input',{value:p.title||''}),author=el('input',{value:p.author||''}),date=el('input',{type:'date',value:p.date||new Date().toLocaleDateString('en-CA')}),note=el('small'),[bar,ed]=editor(p.body);
+ let id=p.id,added=p.added;
+ const save=el('button',{className:'go',type:'button',textContent:'Publish post',onclick:async()=>{const d=el('div');d.append(cleanHTML(ed.innerHTML));
+  if(!title.value.trim()||!(d.textContent.trim()||d.querySelector('img'))){note.textContent='Add a title and some text.';return}
+  const r=id?F.doc(db,'posts',id):F.doc(F.collection(db,'posts'));id=r.id;added=added||Date.now();
+  try{await F.setDoc(r,{id,added,title:title.value.trim(),author:author.value.trim(),date:date.value,body:d.innerHTML});note.textContent='Published. Live now.'}catch(e){note.textContent='Could not save: '+e.message}}});
+ $('#bform').replaceChildren(el('button',{type:'button',textContent:'+ New post',onclick:()=>drawPost()}),el('label',{},'Title',title),el('label',{},'Author',author),el('label',{},'Date',date),bar,ed,el('div',{className:'ab'},save,note))}
+F.onSnapshot(F.collection(db,'posts'),s=>{$('#blist').replaceChildren(...s.docs.map(d=>d.data()).sort((a,b)=>b.added-a.added).map(p=>{
+ const del=el('button',{type:'button',textContent:'Delete',onclick:async()=>{if(del.textContent==='Delete'){del.textContent='Click again to delete';setTimeout(()=>del.textContent='Delete',3000);return}try{await F.deleteDoc(F.doc(db,'posts',p.id));drawPost()}catch(e){msg('Could not delete: '+e.message,1)}}});
+ return el('div',{className:'ab'},el('span',{textContent:p.title}),el('button',{type:'button',textContent:'Edit',onclick:()=>{drawPost(p);scrollTo(0,0)}}),del)}))});
+drawPost();
+
+// Run last: the person page needs CC and TB, which are defined above.
+addEventListener('hashchange',route);route();
