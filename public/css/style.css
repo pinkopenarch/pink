@@ -70,3 +70,8 @@ footer{background:#d9146a;color:#fff;padding:24px 16px;text-align:center}footer 
 .ed{min-height:260px;max-height:70vh;overflow:auto;border:1px solid #444;border-radius:8px;padding:12px 16px;background:#1c1c1c;margin-bottom:8px}.ed:focus{outline:2px solid #8ab4f8}.ed h2:first-child{margin-top:4px}
 .etb{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0;position:sticky;top:0;z-index:2;background:var(--bg);padding:4px 0}.etb button{padding:6px 10px;font-size:14px}.lbl{margin:16px 0 4px;font-weight:600}
 .tgt{word-break:break-all;font-family:ui-monospace,monospace;font-size:13px;opacity:.9;margin:4px 0}.prow small{display:block;opacity:.7;word-break:break-word}
+.flag{width:28px;height:auto;display:block;border-radius:3px}h1 .flag{display:inline-block}.intro{white-space:pre-line}.adm select{font:inherit;color:var(--ink);background:#1c1c1c;border:1px solid #444;border-radius:8px;padding:9px}
+img.flag{width:30px;height:auto;border-radius:2px}h1 img.flag{vertical-align:middle;margin-left:4px}.card{cursor:pointer}.ph .thumb{cursor:pointer}
+.adm .ab input{width:auto;flex:1;min-width:120px}
+
+.dtl h2.shead,h2.shead{display:flex;align-items:center;gap:10px;padding-bottom:6px}.shead .db{display:grid;place-items:center;min-width:32px;height:32px;border-radius:6px;font:600 13px system-ui,sans-serif;text-decoration:none}.shead .db img{width:28px;height:28px;border-radius:5px;background:none}.shead .db:focus-visible{outline:3px solid var(--pink)}
