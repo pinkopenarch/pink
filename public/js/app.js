@@ -1,4 +1,3 @@
-
 const $=s=>document.querySelector(s);
 const el=(t,p={},...c)=>{const e=Object.assign(document.createElement(t),p);e.append(...c);return e};
 const slug=s=>s.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu,'-').replace(/^-+|-+$/g,'');
@@ -25,34 +24,46 @@ function catName(h){try{return decodeURIComponent(h.slice(2))}catch(e){return h.
 const ICONS={"instagram": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"5\"/><circle cx=\"12\" cy=\"12\" r=\"4\"/><circle cx=\"17.5\" cy=\"6.5\" r=\"1\" fill=\"currentColor\"/></svg>", "youtube": "<svg viewBox=\"0 0 24 24\"><rect x=\"2\" y=\"5\" width=\"20\" height=\"14\" rx=\"4.5\" fill=\"currentColor\"/><path d=\"M10 9l5 3-5 3z\" fill=\"#000\"/></svg>", "x": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 5l14 14M19 5L5 19\"/></svg>", "facebook": "<svg viewBox=\"0 0 24 24\"><path d=\"M14 8h3V4.5h-3A4 4 0 0 0 10 8.5V11H7v3.5h3V21h3.5v-6.5H17l.5-3.5h-4V8.8c0-.5.2-.8.5-.8z\" fill=\"currentColor\"/></svg>", "tiktok": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M14 3v11.5a3.5 3.5 0 1 1-3.5-3.5M14 3c.4 2.6 2 4.2 5 4.4\"/></svg>", "website": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18\"/></svg>"},NAMES={instagram:'Instagram',youtube:'YouTube',x:'X',facebook:'Facebook',tiktok:'TikTok',website:'Website'};
 function socials(c){const L=(P[c]||{}).links||{},k=Object.keys(NAMES).filter(n=>/^https:\/\//i.test(L[n]||''));
  return k.length?[el('div',{className:'soc'},...k.map(n=>el('a',{href:L[n],target:'_blank',rel:'noopener noreferrer',title:NAMES[n],ariaLabel:NAMES[n]+' – '+c,innerHTML:ICONS[n]})))]:[]}
-function article(c){const a=(P[c]||{}).article;if(!a||!a.trim())return[];const d=el('section',{className:'wiki'},el('h2',{textContent:'About '+c}));d.append(cleanHTML(a));return[d]}
-function detail(m,after,showTitle){const img=el('img',{className:'big',src:m.url,alt:m.title});
+function article(c){const body=cleanHTML(noSample((P[c]||{}).article));if(!body.textContent.trim())return[];return[el('section',{className:'wiki'},el('h2',{textContent:'About '+c}),body)]}
+/* IMDb / IAFD icons: shown only when the admin has saved that link for this person */
+const DBS=[['imdb','IMDb','imdb.com'],['iafd','IAFD','iafd.com']];
+function dbLinks(c){const p=P[c]||{};return DBS.filter(([k])=>/^https:\/\//i.test(p[k]||'')).map(([k,label,host])=>{
+ const icon=el('img',{src:'https://www.google.com/s2/favicons?domain='+host+'&sz=64',alt:'',width:28,height:28});
+ icon.onerror=()=>icon.replaceWith(label);
+ return el('a',{className:'db',href:p[k],target:'_blank',rel:'noopener noreferrer',title:label,ariaLabel:label+' – '+c},icon)})}
+const summaryHead=c=>el('h2',{className:'shead'},'Summary',...(c?dbLinks(c):[]));
+function summary(c){const p=P[c]||{},rows=(p.summary||[]).filter(r=>r.k||r.v),text=noSample(p.summaryText);
+ if(!rows.length&&!text)return null;
+ return[summaryHead(c),...(rows.length?[el('table',{className:'meta'},...rows.map(r=>el('tr',{},el('th',{textContent:r.k}),el('td',{textContent:r.v}))))]:[]),...(text?[el('p',{className:'intro',textContent:text})]:[])]}
+function detail(m,after,showTitle,person){const img=el('img',{className:'big',src:m.url,alt:m.title});
  const secs=(m.blocks||[]).map(b=>el('div',{className:'sec'},b.h?el('h2',{textContent:b.h}):'',el('p',{},cleanFrag(b.html))));
  const when=m.added?new Date(m.added).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}):'Not recorded';
  const rows=[['File name',(slug(m.title)||m.id)+'.'+m.ext],['Date added',when],['Format',m.ext.toUpperCase()],['License',m.lic||SITE.lic]];
  const cs=m.cats||[];
  return el('div',{className:'dtl fullitem'},...(showTitle?[el('h1',{textContent:m.title})]:[]),img,...(after?[after]:[]),
-  el('h2',{textContent:'Summary'}),el('table',{className:'meta'},...rows.map(r=>el('tr',{},el('th',{textContent:r[0]}),el('td',{textContent:r[1]})))),
+  ...((person&&summary(person))||[summaryHead(person),el('table',{className:'meta'},...rows.map(r=>el('tr',{},el('th',{textContent:r[0]}),el('td',{textContent:r[1]}))))]),
   ...(secs.length?[el('h2',{textContent:'Description'}),...secs]:[]),
   el('div',{className:'cats'},el('strong',{textContent:'Categories:'}),...(cs.length?cs.map(c=>el('a',{href:'#'+catHash(c),textContent:c,onclick:()=>{$('#pop').close()}})):['none'])))}
 function drawCat(c){const l=I.filter(m=>(m.cats||[]).includes(c)).sort((a,b)=>(b.added||0)-(a.added||0));
- const back=el('p',{},el('a',{className:'back',href:'#all',textContent:'← All images'})),h=el('h1',{textContent:c});
- if(!l.length){window.reportProblem&&reportProblem('link',location.hash,'Link opens a page with no images');$('#page').replaceChildren(back,h,...socials(c),el('p',{textContent:'No images in this category yet.'}));return}
+ const back=el('p',{},el('a',{className:'back',href:'#all',textContent:'← All images'})),h=el('h1',{},c+' ',flag(c));
+ if(!l.length){window.reportProblem&&reportProblem('link',location.hash,'Link opens a page with no images');$('#page').replaceChildren(back,h,...socials(c),...intro(c),...(summary(c)||(dbLinks(c).length?[summaryHead(c)]:[])),el('p',{textContent:'No images in this category yet.'}));return}
  const main=el('div',{className:'cmain'}),thumbs=el('div',{className:'thumbs',ariaLabel:'All images of '+c});
- const sel=m=>{main.replaceChildren(detail(m,thumbs));thumbs.querySelectorAll('button').forEach(b=>b.setAttribute('aria-current',String(b.dataset.id===m.id)))};
+ const sel=m=>{main.replaceChildren(detail(m,thumbs,false,c));thumbs.querySelectorAll('button').forEach(b=>b.setAttribute('aria-current',String(b.dataset.id===m.id)))};
  l.forEach(m=>thumbs.append(el('button',{type:'button',title:m.title,ariaLabel:'Show '+m.title,onclick:()=>{const t=thumbs.getBoundingClientRect().top;sel(m);scrollBy(0,thumbs.getBoundingClientRect().top-t)}},el('img',{src:m.thumb||m.url,alt:m.title,loading:'lazy'}))));
  thumbs.querySelectorAll('button').forEach((b,i)=>b.dataset.id=l[i].id);
- $('#page').replaceChildren(back,h,...socials(c),el('div',{className:'cpage'},main),...article(c));sel(l[0])}
-function card(m){const name=(slug(m.title)||m.id)+'.'+m.ext,day=m.added?new Date(m.added).toLocaleDateString('en-US',{month:'numeric',day:'numeric',year:'2-digit'}):'',go=()=>{location.hash=m.id};
- const isNew=m.added&&(Date.now()-m.added)<7*24*60*60*1000,isPopular=!!m.popular,tagEls=[];
- if(isNew)tagEls.push(el('span',{className:'tag new',textContent:'New'}));
- if(isPopular)tagEls.push(el('span',{className:'tag popular',textContent:'Popular'}));
- const tags=el('div',{className:'tags'},...tagEls);
- return el('div',{className:'card'},el('div',{className:'ph'},el('button',{className:'thumb',type:'button',ariaLabel:'Preview '+m.title,onclick:()=>pop(m)},el('img',{src:m.thumb||m.url,alt:m.title,loading:'lazy',decoding:'async'})),tags),
-  el('div',{className:'inf'},el('div',{},el('b',{textContent:name,title:name}),el('div',{className:'d',textContent:day}),el('small',{textContent:m.size?(m.size/1048576).toFixed(1)+' mb':''})),el('button',{className:'open',type:'button',ariaLabel:'Open page',innerHTML:'<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 17.25V21h3.75L17.8 9.94l-3.75-3.75L3 17.25zM20.7 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>',onclick:go})))}
+ $('#page').replaceChildren(back,h,...socials(c),...intro(c),el('div',{className:'cpage'},main),...article(c));sel(l[0])}
+const flag=c=>{const k=countryCode((P[c]||{}).country);if(!k)return'';const name=new Intl.DisplayNames(['en'],{type:'region'}).of(k);return el('img',{className:'flag',src:'https://flagcdn.com/'+k.toLowerCase()+'.svg',alt:name+' flag',title:name})};
+function card(m){const person=(m.cats||[])[0],name=person||m.title,tagEls=[];
+ if(m.added&&Date.now()-m.added<7*864e5)tagEls.push(el('span',{className:'tag new',textContent:'New'}));
+ if(m.popular)tagEls.push(el('span',{className:'tag popular',textContent:'Popular'}));
+ if(m.tag){const t=el('span',{className:'tag',textContent:m.tag}),c=/^#[0-9a-f]{6}$/i.test(m.tagColor)?m.tagColor:'#d9146a',n=parseInt(c.slice(1),16);t.style.background=c;t.style.color=(n>>16)*.299+(n>>8&255)*.587+(n&255)*.114>150?'#111':'#fff';tagEls.push(t)}
+ const f=person?flag(person):'';
+ return el('div',{className:'card',onclick:()=>{if(person){location.hash=catHash(person);scrollTo(0,0)}else pop(m)}},el('div',{className:'ph'},el('button',{className:'thumb',type:'button',ariaLabel:person?'Open page of '+person:'Preview '+m.title},el('img',{src:m.thumb||m.url,alt:m.title,loading:'lazy',decoding:'async'})),el('div',{className:'tags'},...tagEls)),
+  el('div',{className:'inf'},el('div',{},el('b',{textContent:name,title:name}),m.short?el('div',{className:'d',textContent:m.short}):''),f?el('button',{className:'open',type:'button',ariaLabel:'Open page of '+person},f):''))}
+function intro(c){const t=noSample((P[c]||{}).intro);return t?[el('p',{className:'intro',textContent:t})]:[]}
 function drawHome(){const q=$('#q').value.toLowerCase(),all=[...new Set(I.flatMap(m=>m.cats||[]))].sort();
  $('#catbar').replaceChildren(el('h3',{textContent:'Categories'}),el('a',{className:'all',href:'#all',textContent:'All'}),...all.map(c=>el('button',{className:'cat',type:'button',textContent:c,onclick:()=>{location.hash=catTarget(c)}})));
- const list=I.filter(m=>(!catF||(m.cats||[]).includes(catF))&&(m.title+' '+(m.cats||[]).join(' ')).toLowerCase().includes(q)).sort((a,b)=>(b.added||0)-(a.added||0));
+ const list=I.filter(m=>(!catF||(m.cats||[]).includes(catF))&&(m.title+' '+(m.short||'')+' '+(m.tag||'')+' '+(m.cats||[]).join(' ')).toLowerCase().includes(q)).sort((a,b)=>(b.added||0)-(a.added||0));
  $('#grid').replaceChildren(...list.map(card));
  $('#empty').textContent=list.length?'':loaded?'No images yet.':'Loading images…'}
 $('#q').oninput=drawHome;addEventListener('hashchange',route);
