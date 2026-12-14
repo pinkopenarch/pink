@@ -10,3 +10,7 @@
    else if(!DROP.test(tn))walk(c,out)}})}
  window.cleanHTML=function(html){const t=document.createElement('template');t.innerHTML=html||'';const f=document.createDocumentFragment();walk(t.content,f);return f};
 })();
+// Removes the old placeholder text that may still be saved in the database.
+window.noSample=s=>(s||'').replace(/\(?(?:\s|&nbsp;)*Sample(?:\s|&nbsp;)+paragraph(?:\s|&nbsp;)+about(?:\s|&nbsp;)+this(?:\s|&nbsp;)+person(?:\s|&nbsp;)*\.?(?:\s|&nbsp;)*\)?/gi,'').trim();
+// Turns old country codes (e.g. UK) into the current ones (GB) so the flag image exists.
+window.countryCode=c=>{c=(c||'').toUpperCase();return/^[A-Z]{2}$/.test(c)?new Intl.Locale('und-'+c).region:''};
