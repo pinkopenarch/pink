@@ -1,7 +1,7 @@
 const $=s=>document.querySelector(s);
 const el=(t,p={},...c)=>{const e=Object.assign(document.createElement(t),p);e.append(...c);return e};
 const slug=s=>s.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu,'-').replace(/^-+|-+$/g,'');
-let I=[],catF='',popM=null,loaded=false;
+let I=[],popM=null,loaded=false;
 let P={};
 let SITE={name:'Pink Archive',footer:'Images are shown with the permission of their owners. No adult content.',lic:'Shared with permission of the owner'};
 function applySite(){$('#siteName').textContent=SITE.name;$('#fName').textContent=SITE.name;$('#fText').textContent=SITE.footer;$('#fCopy').textContent='© '+new Date().getFullYear()+' '+SITE.name;route()}
@@ -41,7 +41,7 @@ function detail(m,after,showTitle,person){const img=el('img',{className:'big',sr
  const rows=[['File name',(slug(m.title)||m.id)+'.'+m.ext],['Date added',when],['Format',m.ext.toUpperCase()],['License',m.lic||SITE.lic]];
  const cs=m.cats||[];
  return el('div',{className:'dtl fullitem'},...(showTitle?[el('h1',{textContent:m.title})]:[]),img,...(after?[after]:[]),
-  ...((person&&summary(person))||[summaryHead(person),el('table',{className:'meta'},...rows.map(r=>el('tr',{},el('th',{textContent:r[0]}),el('td',{textContent:r[1]}))))]),
+  ...(person?(summary(person)||(dbLinks(person).length?[summaryHead(person)]:[])):[summaryHead(),el('table',{className:'meta'},...rows.map(r=>el('tr',{},el('th',{textContent:r[0]}),el('td',{textContent:r[1]}))))]),
   ...(secs.length?[el('h2',{textContent:'Description'}),...secs]:[]),
   el('div',{className:'cats'},el('strong',{textContent:'Categories:'}),...(cs.length?cs.map(c=>el('a',{href:'#'+catHash(c),textContent:c,onclick:()=>{$('#pop').close()}})):['none'])))}
 function drawCat(c){const l=I.filter(m=>(m.cats||[]).includes(c)).sort((a,b)=>(b.added||0)-(a.added||0));
@@ -53,17 +53,29 @@ function drawCat(c){const l=I.filter(m=>(m.cats||[]).includes(c)).sort((a,b)=>(b
  thumbs.querySelectorAll('button').forEach((b,i)=>b.dataset.id=l[i].id);
  $('#page').replaceChildren(back,h,...socials(c),...intro(c),el('div',{className:'cpage'},main),...article(c));sel(l[0])}
 const flag=c=>{const k=countryCode((P[c]||{}).country);if(!k)return'';const name=new Intl.DisplayNames(['en'],{type:'region'}).of(k);return el('img',{className:'flag',src:'https://flagcdn.com/'+k.toLowerCase()+'.svg',alt:name+' flag',title:name})};
-function card(m){const person=(m.cats||[])[0],name=person||m.title,tagEls=[];
- if(m.added&&Date.now()-m.added<7*864e5)tagEls.push(el('span',{className:'tag new',textContent:'New'}));
- if(m.popular)tagEls.push(el('span',{className:'tag popular',textContent:'Popular'}));
- if(m.tag){const t=el('span',{className:'tag',textContent:m.tag}),c=/^#[0-9a-f]{6}$/i.test(m.tagColor)?m.tagColor:'#d9146a',n=parseInt(c.slice(1),16);t.style.background=c;t.style.color=(n>>16)*.299+(n>>8&255)*.587+(n&255)*.114>150?'#111':'#fff';tagEls.push(t)}
- const f=person?flag(person):'';
- return el('div',{className:'card',onclick:()=>{if(person){location.hash=catHash(person);scrollTo(0,0)}else pop(m)}},el('div',{className:'ph'},el('button',{className:'thumb',type:'button',ariaLabel:person?'Open page of '+person:'Preview '+m.title},el('img',{src:m.thumb||m.url,alt:m.title,loading:'lazy',decoding:'async'})),el('div',{className:'tags'},...tagEls)),
-  el('div',{className:'inf'},el('div',{},el('b',{textContent:name,title:name}),m.short?el('div',{className:'d',textContent:m.short}):''),f?el('button',{className:'open',type:'button',ariaLabel:'Open page of '+person},f):''))}
+/* one card per person; its picture changes randomly */
+const shown=new Map(),pick=l=>l[Math.random()*l.length|0],newest=(a,b)=>(b.added||0)-(a.added||0);
+function groups(){const g=new Map();I.forEach(m=>{const cs=(m.cats||[]).length?[...new Set(m.cats)]:[null];
+  cs.forEach(c=>{const key=c===null?'\0'+m.id:c;if(!g.has(key))g.set(key,{key,person:c,imgs:[]});g.get(key).imgs.push(m)})});
+ const l=[...g.values()];l.forEach(x=>x.imgs.sort(newest));return l.sort((a,b)=>newest(a.imgs[0],b.imgs[0]))}
+function card({key,person,imgs}){const m=imgs.find(x=>x.id===shown.get(key))||pick(imgs),name=person||m.title,tagEls=[];shown.set(key,m.id);
+ if(imgs[0].added&&Date.now()-imgs[0].added<7*864e5)tagEls.push(el('span',{className:'tag new',textContent:'New'}));
+ if(imgs.some(x=>x.popular))tagEls.push(el('span',{className:'tag popular',textContent:'Popular'}));
+ const tm=imgs.find(x=>x.tag),short=(imgs.find(x=>x.short)||{}).short;
+ if(tm){const t=el('span',{className:'tag',textContent:tm.tag}),c=/^#[0-9a-f]{6}$/i.test(tm.tagColor)?tm.tagColor:'#d9146a',n=parseInt(c.slice(1),16);t.style.background=c;t.style.color=(n>>16)*.299+(n>>8&255)*.587+(n&255)*.114>150?'#111':'#fff';tagEls.push(t)}
+ const f=person?flag(person):'',pic=el('img',{src:m.thumb||m.url,alt:m.title,loading:'lazy',decoding:'async'});
+ const box=el('div',{className:'card',onclick:()=>{if(!person)return pop(imgs.find(x=>x.id===shown.get(key))||m);{location.hash=catHash(person);scrollTo(0,0)}}},el('div',{className:'ph'},el('button',{className:'thumb',type:'button',ariaLabel:person?'Open page of '+person:'Preview '+m.title},pic),el('div',{className:'tags'},...tagEls)),
+  el('div',{className:'inf'},el('div',{},el('b',{textContent:name,title:name}),short?el('div',{className:'d',textContent:short}):''),f?el('button',{className:'open',type:'button',ariaLabel:'Open page of '+person},f):''));
+ if(imgs.length>1)box.rotate={key,imgs,pic,next:Date.now()+2000+Math.random()*4000};
+ return box}
+if(!matchMedia('(prefers-reduced-motion: reduce)').matches)setInterval(()=>{if(document.hidden)return;
+ document.querySelectorAll('#grid .card').forEach(box=>{const r=box.rotate;if(!r||Date.now()<r.next)return;r.next=Date.now()+3000+Math.random()*4000;
+  const m=pick(r.imgs.filter(x=>x.id!==shown.get(r.key))),src=m&&(m.thumb||m.url),pre=new Image();if(!src)return;
+  pre.onload=()=>{shown.set(r.key,m.id);r.pic.src=src;r.pic.alt=m.title;r.pic.animate([{opacity:.3},{opacity:1}],400)};pre.src=src})},500);
 function intro(c){const t=noSample((P[c]||{}).intro);return t?[el('p',{className:'intro',textContent:t})]:[]}
 function drawHome(){const q=$('#q').value.toLowerCase(),all=[...new Set(I.flatMap(m=>m.cats||[]))].sort();
  $('#catbar').replaceChildren(el('h3',{textContent:'Categories'}),el('a',{className:'all',href:'#all',textContent:'All'}),...all.map(c=>el('button',{className:'cat',type:'button',textContent:c,onclick:()=>{location.hash=catTarget(c)}})));
- const list=I.filter(m=>(!catF||(m.cats||[]).includes(catF))&&(m.title+' '+(m.short||'')+' '+(m.tag||'')+' '+(m.cats||[]).join(' ')).toLowerCase().includes(q)).sort((a,b)=>(b.added||0)-(a.added||0));
+ const list=groups().filter(g=>g.imgs.some(m=>(m.title+' '+(m.short||'')+' '+(m.tag||'')+' '+(g.person||'')).toLowerCase().includes(q)));
  $('#grid').replaceChildren(...list.map(card));
  $('#empty').textContent=list.length?'':loaded?'No images yet.':'Loading images…'}
 $('#q').oninput=drawHome;addEventListener('hashchange',route);
