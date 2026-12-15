@@ -1,4 +1,4 @@
-import{PROMPT,parsePosts}from'./blog-import.js';
+import{PROMPT,parsePosts}from'./blogimpot.js';
 const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s),cfg=window.FIREBASE_CONFIG;
 const el=(t,p={},...c)=>{const e=Object.assign(document.createElement(t),p);e.append(...c);return e};
 if(!cfg||!cfg.projectId){$('#login').hidden=false;$('#lf').hidden=true;$('#lerr').textContent='Add your Firebase keys in firebase-config.js first (see README.txt).';throw new Error('no config')}
@@ -184,4 +184,4 @@ $('#up').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)re
   await commit(out);msg(out.length+' image(s) updated. Live now.')}catch(x){msg('Could not upload: '+x.message,1)}};
 
 // Run last: the person page needs CC and TB, which are defined above.
-addEventListener('hashchange',route);route();
+addEventListener('hashchange',route);route()
