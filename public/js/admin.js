@@ -17,7 +17,7 @@ const fromBlocks=b=>(b||[]).map(x=>(x.h?'# '+x.h+'\n':'')+(x.html||'').replace(/
 A.onAuthStateChanged(auth,u=>{$('#login').hidden=!!u;$('#panel').hidden=!u;$('#who').textContent=u?u.email:''});
 $('#lf').onsubmit=async e=>{e.preventDefault();$('#lerr').textContent='';try{await A.signInWithEmailAndPassword(auth,$('#em').value.trim(),$('#pw').value)}catch(x){$('#lerr').textContent='Wrong email or password.'}};
 $('#out').onclick=()=>A.signOut(auth);
-$$('.tabs button').forEach(b=>b.onclick=()=>{$$('.tabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));['add','images','people','blog','site','data'].forEach(k=>$('#t-'+k)?$('#t-'+k).hidden=k!==b.dataset.t:$('#site').hidden=k!==b.dataset.t);msg('')});
+$$('.tabs button').forEach(b=>b.onclick=()=>{$$('.tabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));['add','images','people','ai','blog','site','data'].forEach(k=>$('#t-'+k)?$('#t-'+k).hidden=k!==b.dataset.t:$('#site').hidden=k!==b.dataset.t);msg('')});
 $('#addBtn').onclick=async()=>{const urls=[...new Set($('#links').value.split(/\s+/).filter(Boolean).map(direct))].filter(u=>/^https:\/\//i.test(u));
  if(!urls.length)return msg('Paste at least one https image link.',1);
  const cats=list($('#cats').value);$('#addBtn').disabled=true;
