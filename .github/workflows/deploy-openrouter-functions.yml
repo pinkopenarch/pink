@@ -1,0 +1,70 @@
+
+name: Deploy OpenRouter AI Functions
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - "functions/**"
+      - "firestore.rules"
+      - "firebase.json"
+      - ".github/workflows/deploy-openrouter-functions.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Install Firebase CLI
+        run: npm install -g firebase-tools
+
+      - name: Install dependencies
+        working-directory: functions
+        run: npm install
+
+      - name: Configure function parameters
+        env:
+          ADMIN_EMAILS: ${{ secrets.ADMIN_EMAILS }}
+        run: |
+          test -n "$ADMIN_EMAILS"
+          printf 'ADMIN_EMAILS=%s\nOPENROUTER_MODEL=openrouter/free\n' "$ADMIN_EMAILS" > functions/.env
+
+      - name: Save OpenRouter API key to Firebase
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
+        run: |
+          test -n "$OPENROUTER_API_KEY"
+          test -n "$FIREBASE_TOKEN"
+          umask 077
+          printf '%s' "$OPENROUTER_API_KEY" > "$RUNNER_TEMP/openrouter-key"
+          firebase functions:secrets:set OPENROUTER_API_KEY \
+            --data-file "$RUNNER_TEMP/openrouter-key" \
+            --project pinkopenarchive \
+            --token "$FIREBASE_TOKEN"
+          rm -f "$RUNNER_TEMP/openrouter-key"
+
+      - name: Deploy Firebase Functions and rules
+        env:
+          FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
+        run: |
+          firebase deploy --only functions,firestore:rules \
+            --project pinkopenarchive \
+            --token "$FIREBASE_TOKEN"
+
+      - name: Clean temporary files
+        if: always()
+        run: rm -f functions/.env
